@@ -1545,6 +1545,14 @@ class ApiController extends OCSController {
 			$this->storeAnswersForQuestion($form, $submission->getId(), $questions[$questionIndex], $answerArray);
 		}
 
+		// Two people can both pass the earlier check and take the last yes. Count again and drop this submission if a slot is over its limit.
+		try {
+			$this->submissionService->enforceDatePollSlotLimit($questions, $submission->getId());
+		} catch (\InvalidArgumentException $e) {
+			$this->submissionMapper->deleteById($form, $submission->getId());
+			throw new OCSBadRequestException($e->getMessage());
+		}
+
 		$this->formMapper->update($form);
 
 		//Create Activity
@@ -1628,6 +1636,14 @@ class ApiController extends OCSController {
 			$question = $questions[$questionIndex];
 
 			$this->storeAnswersForQuestion($form, $submission->getId(), $question, $answerArray);
+		}
+
+		// The same second count applies when a submission is edited. Drop it if a slot is now over its limit.
+		try {
+			$this->submissionService->enforceDatePollSlotLimit($questions, $submission->getId());
+		} catch (\InvalidArgumentException $e) {
+			$this->submissionMapper->deleteById($form, $submission->getId());
+			throw new OCSBadRequestException($e->getMessage());
 		}
 
 		$this->auditLogger->log(Operation::SubmissionUpdated, 'Submission %s of form %s by "%s" was updated', [

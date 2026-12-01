@@ -1945,6 +1945,34 @@ file2.txt"
 		$this->assertTrue(true);
 	}
 
+	public function testDatePollSlotAllowsTheSavedYesAtTheLimit(): void {
+		$this->answerMapper->method('findByQuestion')->with(1)->willReturn($this->datePollYesAnswers(10, 1));
+
+		$this->submissionService->enforceDatePollSlotLimit($this->datePollQuestion(1), 1);
+		$this->assertTrue(true);
+	}
+
+	public function testDatePollSlotRejectsTheSavedYesOverTheLimit(): void {
+		$answers = $this->datePollYesAnswers(10, 2);
+		$this->answerMapper->method('findByQuestion')->with(1)->willReturn($answers);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Slot "2026-11-17 10:00" already has 1 yes.');
+
+		$this->submissionService->enforceDatePollSlotLimit($this->datePollQuestion(1), 2);
+	}
+
+	public function testDatePollSlotIgnoresAFullSlotThisSubmissionDidNotTake(): void {
+		$full = $this->datePollYesAnswers(10, 2);
+		$own = new Answer();
+		$own->setSubmissionId(8);
+		$own->setText(json_encode([11 => 'yes']));
+		$this->answerMapper->method('findByQuestion')->with(1)->willReturn([...$full, $own]);
+
+		$this->submissionService->enforceDatePollSlotLimit($this->datePollQuestion(1), 8);
+		$this->assertTrue(true);
+	}
+
 	public function testDatePollSlotKeepsTheEditedYes(): void {
 		$ownYes = new Answer();
 		$ownYes->setSubmissionId(9);

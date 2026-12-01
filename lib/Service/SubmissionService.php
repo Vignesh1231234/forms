@@ -952,6 +952,54 @@ class SubmissionService {
 	}
 
 	/**
+	 * Count stored yes votes again after a submission is saved.
+	 * The check before saving can let two people take the last yes. The submission that pushes a slot over its limit is rejected.
+	 *
+	 * @param array<int, array<string, mixed>> $questions Questions of the form, including options and extra settings
+	 * @param int $submissionId The submission that was just saved
+	 * @throws \InvalidArgumentException The submission voted yes on a slot that is now over its limit
+	 */
+	public function enforceDatePollSlotLimit(array $questions, int $submissionId): void {
+		foreach ($questions as $question) {
+			if (($question['type'] ?? null) !== Constants::ANSWER_TYPE_DATEPOLL) {
+				continue;
+			}
+
+			$slotLimit = $question['extraSettings']['yesLimitPerSlot'] ?? null;
+			if (!is_int($slotLimit)) {
+				continue;
+			}
+
+			$counts = [];
+			$ownYes = [];
+			foreach ($this->answerMapper->findByQuestion((int)$question['id']) as $answer) {
+				$storedVotes = json_decode((string)$answer->getText(), true);
+				if (!is_array($storedVotes)) {
+					continue;
+				}
+
+				foreach ($storedVotes as $storedOptionId => $storedVote) {
+					$normalizedId = $this->normalizeNumericOptionId($storedOptionId);
+					if ($normalizedId === null || $storedVote !== Constants::DATEPOLL_VOTE_YES) {
+						continue;
+					}
+
+					$counts[$normalizedId] = ($counts[$normalizedId] ?? 0) + 1;
+					if ($answer->getSubmissionId() === $submissionId) {
+						$ownYes[$normalizedId] = true;
+					}
+				}
+			}
+
+			foreach (array_keys($ownYes) as $optionId) {
+				if (($counts[$optionId] ?? 0) > $slotLimit) {
+					throw new \InvalidArgumentException(sprintf('Slot "%s" already has %d yes.', $this->datePollSlotText($question, $optionId), $slotLimit));
+				}
+			}
+		}
+	}
+
+	/**
 	 * One empty cell per export column when a grid, ranking, or date poll was not answered.
 	 * Other question types return null and keep one empty cell.
 	 *

@@ -290,7 +290,7 @@ import {
 	QUESTION_EXTRASETTINGS_OTHER_PREFIX,
 } from '../models/Constants.ts'
 import { PERMISSION_TYPES } from '../models/Permissions.ts'
-import { parseDatePollVotes } from '../utils/DatePoll.ts'
+import { formatDatePollError, parseDatePollVotes } from '../utils/DatePoll.ts'
 import logger from '../utils/Logger.ts'
 import OcsResponse2Data from '../utils/OcsResponse2Data.ts'
 import SetWindowTitle from '../utils/SetWindowTitle.ts'
@@ -1090,7 +1090,7 @@ export default defineComponent({
 							'forms',
 							'There was an error submitting the form: {message}',
 							{
-								message: submissionError,
+								message: formatDatePollError(submissionError),
 							},
 						),
 					)

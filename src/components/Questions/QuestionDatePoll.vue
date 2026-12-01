@@ -152,7 +152,11 @@ import {
 	useQuestionMultiple,
 } from '../../composables/useQuestionMultiple.ts'
 import { DATEPOLL_VOTES, OptionType } from '../../models/Constants.ts'
-import { datePollVoteLabel, formatDatePollSlot } from '../../utils/DatePoll.ts'
+import {
+	datePollVoteLabel,
+	formatDatePollError,
+	formatDatePollSlot,
+} from '../../utils/DatePoll.ts'
 
 type DatePollExtraSettings = {
 	allowMaybe?: boolean
@@ -298,7 +302,7 @@ export default defineComponent({
 			if (!isOwnError) {
 				return false
 			}
-			question.errorMessage.value = message
+			question.errorMessage.value = formatDatePollError(message)
 			question.focus()
 			nextTick(() => {
 				const radio = rootElement.value?.$el?.querySelector(

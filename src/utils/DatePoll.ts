@@ -92,6 +92,18 @@ export function formatDatePollSlot(text: string): string {
 }
 
 /**
+ * Replace a stored slot timestamp inside an error message with the date and time on this computer.
+ *
+ * @param message The message returned by the server
+ */
+export function formatDatePollError(message: string): string {
+	return message.replace(/"([0-9]+)"/g, (quoted, timestamp: string) => {
+		const formatted = formatDatePollSlot(timestamp)
+		return formatted === timestamp ? quoted : `"${formatted}"`
+	})
+}
+
+/**
  * @param vote The stored vote
  */
 export function isDatePollVote(vote: unknown): vote is DatePollVote {
