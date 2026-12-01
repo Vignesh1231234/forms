@@ -24,12 +24,12 @@
 				@update:modelValue="
 					(checked) => onYesLimit('yesLimitPerPerson', checked ? 1 : null)
 				">
-				{{ t('forms', 'Limit yes votes per person') }}
+				{{ t('forms', 'Limit "yes" votes per person') }}
 			</NcActionCheckbox>
 			<NcActionInput
 				v-if="extraSettings.yesLimitPerPerson"
 				type="number"
-				:label="t('forms', 'Yes votes per person')"
+				:label="t('forms', '"Yes" votes per person')"
 				:labelOutside="false"
 				:showTrailingButton="false"
 				:modelValue="extraSettings.yesLimitPerPerson"
@@ -41,12 +41,12 @@
 				@update:modelValue="
 					(checked) => onYesLimit('yesLimitPerSlot', checked ? 1 : null)
 				">
-				{{ t('forms', 'Limit yes votes per slot') }}
+				{{ t('forms', 'Limit "yes" votes per slot') }}
 			</NcActionCheckbox>
 			<NcActionInput
 				v-if="extraSettings.yesLimitPerSlot"
 				type="number"
-				:label="t('forms', 'Yes votes per slot')"
+				:label="t('forms', '"Yes" votes per slot')"
 				:labelOutside="false"
 				:showTrailingButton="false"
 				:modelValue="extraSettings.yesLimitPerSlot"
@@ -272,8 +272,8 @@ export default defineComponent({
 			) {
 				question.errorMessage.value = n(
 					'forms',
-					'You can choose at most one yes',
-					'You can choose at most %n yes',
+					'You can choose at most one "yes"',
+					'You can choose at most %n "yes"',
 					limit,
 				)
 				return
@@ -314,8 +314,8 @@ export default defineComponent({
 			if (typeof limit === 'number' && yesCount(votes.value) > limit) {
 				question.errorMessage.value = n(
 					'forms',
-					'You can choose at most one yes',
-					'You can choose at most %n yes',
+					'You can choose at most one "yes"',
+					'You can choose at most %n "yes"',
 					limit,
 				)
 				return false

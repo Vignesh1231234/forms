@@ -889,7 +889,7 @@ class FormsService {
 	}
 
 	/**
-	 * A datepoll slot is a date and a time, for example 2026-11-17 10:00.
+	 * A datepoll slot is a date and a time in the form of YYYY-MM-DD HH:mm.
 	 */
 	public function isDatePollSlot(string $text): bool {
 		$format = Constants::ANSWER_PHPDATETIME_FORMAT[Constants::ANSWER_TYPE_DATETIME];

@@ -190,7 +190,7 @@ export default defineComponent({
 		const answer = computed(() => props.answer)
 
 		/**
-		 * Datepoll slots are stored as "2026-11-17 10:00" and edited as a datetime-local value.
+		 * Datepoll slots are stored as YYYY-MM-DD HH:mm and edited as a datetime-local value.
 		 *
 		 * @param value The stored or typed slot value
 		 */

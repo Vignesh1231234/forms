@@ -16,7 +16,7 @@ import { DATEPOLL_VOTES } from '../models/Constants.ts'
 /**
  * Show a stored slot in the local date and time format.
  *
- * @param text The stored slot, for example 2026-11-17 10:00
+ * @param text The stored slot, in the form of YYYY-MM-DD HH:mm
  */
 export function formatDatePollSlot(text: string): string {
 	const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(text)
