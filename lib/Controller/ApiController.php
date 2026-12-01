@@ -947,7 +947,7 @@ class ApiController extends OCSController {
 	 * @param string|null $optionType the new option type (e.g. 'row'), defaults to 'choice'
 	 * @return DataResponse<Http::STATUS_CREATED, list<FormsOption>, array{}> Returns a DataResponse containing the added options
 	 * @throws OCSBadRequestException This question is not part ot the given form
-	 * @throws OCSBadRequestException A datepoll slot must be a date and time in the form of YYYY-MM-DD HH:mm
+	 * @throws OCSBadRequestException A datepoll slot must be a Unix timestamp in seconds
 	 * @throws OCSForbiddenException This form is archived and can not be modified
 	 * @throws OCSForbiddenException Current user has no permission to edit
 	 * @throws OCSNotFoundException Could not find form
@@ -992,7 +992,7 @@ class ApiController extends OCSController {
 		if ($question->getType() === Constants::ANSWER_TYPE_DATEPOLL) {
 			foreach ($optionTexts as $text) {
 				if (!$this->formsService->isDatePollSlot($text)) {
-					throw new OCSBadRequestException('A datepoll slot must be a date and time in the form of YYYY-MM-DD HH:mm');
+					throw new OCSBadRequestException('A datepoll slot must be a Unix timestamp in seconds');
 				}
 			}
 		}
@@ -1039,7 +1039,7 @@ class ApiController extends OCSController {
 	 * @param array<string, mixed> $keyValuePairs Array of key=>value pairs to update.
 	 * @return DataResponse<Http::STATUS_OK, int, array{}> Returns the id of the updated option
 	 * @throws OCSBadRequestException The given option id doesn't match the question or form
-	 * @throws OCSBadRequestException A datepoll slot must be a date and time in the form of YYYY-MM-DD HH:mm
+	 * @throws OCSBadRequestException A datepoll slot must be a Unix timestamp in seconds
 	 * @throws OCSForbiddenException This form is archived and can not be modified
 	 * @throws OCSForbiddenException Current user has no permission to edit
 	 * @throws OCSForbiddenException Empty keyValuePairs, will not update
@@ -1097,7 +1097,7 @@ class ApiController extends OCSController {
 		if ($question->getType() === Constants::ANSWER_TYPE_DATEPOLL
 			&& array_key_exists('text', $keyValuePairs)
 			&& !$this->formsService->isDatePollSlot((string)$keyValuePairs['text'])) {
-			throw new OCSBadRequestException('A datepoll slot must be a date and time in the form of YYYY-MM-DD HH:mm');
+			throw new OCSBadRequestException('A datepoll slot must be a Unix timestamp in seconds');
 		}
 
 		// Create OptionEntity with given Params & Id.

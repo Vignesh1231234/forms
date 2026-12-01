@@ -592,8 +592,8 @@ file2.txt"
 				// Questions
 				[
 					['id' => 1, 'type' => 'datepoll', 'text' => 'When', 'options' => [
-						['id' => 10, 'text' => '2026-11-17 10:00'],
-						['id' => 11, 'text' => '2026-11-17 14:00'],
+						['id' => 10, 'text' => '1794906000'],
+						['id' => 11, 'text' => '1794920400'],
 					]],
 					['id' => 2, 'type' => 'short', 'text' => 'Name'],
 				],
@@ -611,7 +611,7 @@ file2.txt"
 				],
 				// Expected CSV-Result: one column per slot, in slot order. Unknown slots are dropped.
 				'
-				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00)","When (2026-11-17 14:00)","Name"
+				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00 Europe/Berlin)","When (2026-11-17 14:00 Europe/Berlin)","Name"
 				"submission_id","user_id","user_display_name","timestamp","question-id-1-10","question-id-1-11","question-id-2"
 				"1","user1","User 1","1973-11-29T22:33:09+01:00","yes","maybe","Ada"
 				'
@@ -620,8 +620,8 @@ file2.txt"
 				// Questions
 				[
 					['id' => 1, 'type' => 'datepoll', 'text' => 'When', 'options' => [
-						['id' => 10, 'text' => '2026-11-17 10:00'],
-						['id' => 11, 'text' => '2026-11-17 14:00'],
+						['id' => 10, 'text' => '1794906000'],
+						['id' => 11, 'text' => '1794920400'],
 					]]
 				],
 				// Submission with no datepoll answer
@@ -637,7 +637,7 @@ file2.txt"
 				],
 				// A vote that is not yes, no, or maybe stays empty
 				'
-				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00)","When (2026-11-17 14:00)"
+				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00 Europe/Berlin)","When (2026-11-17 14:00 Europe/Berlin)"
 				"submission_id","user_id","user_display_name","timestamp","question-id-1-10","question-id-1-11"
 				"1","user1","User 1","1973-11-29T22:33:09+01:00","",""
 				'
@@ -645,8 +645,8 @@ file2.txt"
 			'datepoll-unanswered-before-short' => [
 				[
 					['id' => 1, 'type' => 'datepoll', 'text' => 'When', 'options' => [
-						['id' => 10, 'text' => '2026-11-17 10:00'],
-						['id' => 11, 'text' => '2026-11-17 14:00'],
+						['id' => 10, 'text' => '1794906000'],
+						['id' => 11, 'text' => '1794920400'],
 					]],
 					['id' => 2, 'type' => 'short', 'text' => 'Name'],
 				],
@@ -661,7 +661,7 @@ file2.txt"
 					],
 				],
 				'
-				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00)","When (2026-11-17 14:00)","Name"
+				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00 Europe/Berlin)","When (2026-11-17 14:00 Europe/Berlin)","Name"
 				"submission_id","user_id","user_display_name","timestamp","question-id-1-10","question-id-1-11","question-id-2"
 				"1","user1","User 1","1973-11-29T22:33:09+01:00","","","Ada"
 				'

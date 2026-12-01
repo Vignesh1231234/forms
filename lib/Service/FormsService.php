@@ -889,13 +889,40 @@ class FormsService {
 	}
 
 	/**
-	 * A datepoll slot is a date and a time in the form of YYYY-MM-DD HH:mm.
+	 * A datepoll slot is a Unix timestamp in seconds.
+	 * The timezone is not stored. Each viewer converts the timestamp for their own computer.
 	 */
 	public function isDatePollSlot(string $text): bool {
-		$format = Constants::ANSWER_PHPDATETIME_FORMAT[Constants::ANSWER_TYPE_DATETIME];
-		$slot = \DateTime::createFromFormat('!' . $format, $text);
+		if (preg_match('/^(?:0|[1-9]\d{0,11})$/', $text) !== 1) {
+			return false;
+		}
 
-		return $slot !== false && $slot->format($format) === $text;
+		try {
+			$year = (int)(new \DateTimeImmutable('@' . $text))->format('Y');
+		} catch (\Exception) {
+			return false;
+		}
+
+		return $year >= 1970 && $year <= 9999;
+	}
+
+	/**
+	 * Show a stored slot in the given timezone. The timezone belongs to the person looking at the slot.
+	 */
+	public function formatDatePollSlot(string $text, string $timeZone): string {
+		if (!$this->isDatePollSlot($text)) {
+			return $text;
+		}
+
+		try {
+			$zone = new \DateTimeZone($timeZone !== '' ? $timeZone : 'UTC');
+		} catch (\Exception) {
+			$zone = new \DateTimeZone('UTC');
+		}
+
+		return (new \DateTimeImmutable('@' . $text))
+			->setTimezone($zone)
+			->format('Y-m-d H:i') . ' ' . $zone->getName();
 	}
 
 	/*

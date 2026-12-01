@@ -339,7 +339,7 @@ class SubmissionService {
 					$datePollOptionsPerQuestionId[$question->getId()][] = $option->getId();
 				}
 				foreach ($datePollOptionsPerQuestionId[$question->getId()] as $optionId) {
-					$header[] = ['id' => 'question-id-' . $question->getId() . '-' . $optionId, 'title' => $question->getText() . ' (' . $optionPerOptionId[$optionId]->getText() . ')'];
+					$header[] = ['id' => 'question-id-' . $question->getId() . '-' . $optionId, 'title' => $question->getText() . ' (' . $this->formsService->formatDatePollSlot($optionPerOptionId[$optionId]->getText(), $userTimezone) . ')'];
 				}
 			} else {
 				$header[] = ['id' => 'question-id-' . $question->getId(), 'title' => $question->getText()];

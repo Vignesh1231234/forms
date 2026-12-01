@@ -950,7 +950,7 @@ Store Submission to Database
     - QuestionID as key
     - An **array** of values as value --> Even for short Text Answers, wrapped into Array.
     - For Question-Types with pre-defined answers (`multiple`, `multiple_unique`, `dropdown`), the array contains the corresponding option-IDs.
-    - For `datepoll`, the value is an object of slot id to `yes`, `no`, or `maybe`, not an array. `maybe` is valid only when the question allows it. Each slot is stored as `YYYY-MM-DD HH:mm`.
+    - For `datepoll`, the value is an object of slot id to `yes`, `no`, or `maybe`, not an array. `maybe` is valid only when the question allows it. Each slot is stored as a Unix timestamp in seconds. |
     - For File-Uploads, the array contains objects with `uploadedFileId` and `uploadToken` (both from the [Upload a file] endpoint for the same `questionId`).
 
 ```

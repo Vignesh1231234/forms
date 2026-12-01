@@ -14,23 +14,81 @@ import { t } from '@nextcloud/l10n'
 import { DATEPOLL_VOTES } from '../models/Constants.ts'
 
 /**
- * Show a stored slot in the local date and time format.
- *
- * @param text The stored slot, in the form of YYYY-MM-DD HH:mm
+ * The timezone of the computer that is showing the slot.
  */
-export function formatDatePollSlot(text: string): string {
-	const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(text)
+export function datePollBrowserTimeZone(): string {
+	return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ''
+}
+
+/**
+ * Read a stored slot. The value is a Unix timestamp in seconds.
+ *
+ * @param text The stored slot
+ */
+export function parseDatePollTimestamp(text: string): number | null {
+	if (!/^(?:0|[1-9]\d{0,11})$/.test(text)) {
+		return null
+	}
+	const timestamp = Number(text)
+	if (!Number.isSafeInteger(timestamp)) {
+		return null
+	}
+	const date = new Date(timestamp * 1000)
+	if (Number.isNaN(date.getTime()) || date.getUTCFullYear() > 9999) {
+		return null
+	}
+	return timestamp
+}
+
+/**
+ * Turn a datetime-local value into the Unix timestamp stored for a slot.
+ * The typed hour is the hour on this computer.
+ *
+ * @param value The datetime-local value
+ */
+export function datePollInputToTimestamp(value: string): string {
+	const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(value)
 	if (!match) {
-		return text
+		return ''
 	}
 	const date = new Date(`${match[1]}T${match[2]}`)
 	if (Number.isNaN(date.getTime())) {
+		return ''
+	}
+	return String(Math.floor(date.getTime() / 1000))
+}
+
+/**
+ * Turn a stored timestamp into the datetime-local value for this computer.
+ *
+ * @param text The stored slot
+ */
+export function datePollTimestampToInput(text: string): string {
+	const timestamp = parseDatePollTimestamp(text)
+	if (timestamp === null) {
+		return ''
+	}
+	const date = new Date(timestamp * 1000)
+	const pad = (part: number): string => String(part).padStart(2, '0')
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/**
+ * Show a stored slot in the date, time, and timezone of this computer.
+ *
+ * @param text The stored slot, a Unix timestamp in seconds
+ */
+export function formatDatePollSlot(text: string): string {
+	const timestamp = parseDatePollTimestamp(text)
+	if (timestamp === null) {
 		return text
 	}
-	return new Intl.DateTimeFormat(undefined, {
+	const formatted = new Intl.DateTimeFormat(undefined, {
 		dateStyle: 'medium',
 		timeStyle: 'short',
-	}).format(date)
+	}).format(new Date(timestamp * 1000))
+	const timeZone = datePollBrowserTimeZone()
+	return timeZone ? `${formatted} (${timeZone})` : formatted
 }
 
 /**

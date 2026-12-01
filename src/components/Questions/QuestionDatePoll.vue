@@ -112,7 +112,7 @@
 						:isUnique="true"
 						:maxIndex="options.length - 1"
 						:maxOptionLength="maxStringLengths.optionText"
-						inputKind="datetime"
+						answerInputType="datetime"
 						optionType="choice"
 						@createAnswer="onCreateAnswer"
 						@update:answer="updateAnswer"

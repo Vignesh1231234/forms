@@ -1653,14 +1653,21 @@ class FormsServiceTest extends TestCase {
 
 	public static function dataIsDatePollSlot(): array {
 		return [
-			'date and time' => ['2026-11-17 10:00', true],
-			'afternoon slot' => ['2026-11-17 14:05', true],
-			'date only' => ['2026-11-17', false],
+			'unix timestamp' => ['1794906000', true],
+			'epoch' => ['0', true],
+			'leading zero' => ['01794906000', false],
+			'date and time' => ['2026-11-17 10:00', false],
+			'negative' => ['-1', false],
 			'words' => ['Monday 10:00', false],
-			'impossible day' => ['2026-02-31 10:00', false],
-			'seconds included' => ['2026-11-17 10:00:00', false],
+			'past year 9999' => ['253402300800', false],
 			'empty' => ['', false],
 		];
+	}
+
+	public function testFormatDatePollSlotUsesTheGivenTimezone(): void {
+		$this->assertSame('2026-11-17 10:00 Europe/Berlin', $this->formsService->formatDatePollSlot('1794906000', 'Europe/Berlin'));
+		$this->assertSame('2026-11-17 18:00 Asia/Tokyo', $this->formsService->formatDatePollSlot('1794906000', 'Asia/Tokyo'));
+		$this->assertSame('not a slot', $this->formsService->formatDatePollSlot('not a slot', 'Europe/Berlin'));
 	}
 
 	public function testAreExtraSettingsValidNormalizesLegacyDateLimitsAsUtcDates(): void {

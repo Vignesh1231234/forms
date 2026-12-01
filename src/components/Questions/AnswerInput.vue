@@ -4,7 +4,10 @@
 -->
 
 <template>
-	<li class="question__item" @focusout="handleTabbing">
+	<li
+		class="question__item"
+		:class="{ 'question__item--datetime': answerInputType === 'datetime' }"
+		@focusout="handleTabbing">
 		<NcIconSvgWrapper
 			v-if="!isDropdown"
 			:svg="pseudoIcon"
@@ -17,14 +20,17 @@
 			:placeholder="placeholder"
 			class="question__input"
 			:class="{ 'question__input--shifted': !isDropdown }"
-			:maxlength="inputKind === 'datetime' ? undefined : maxOptionLength"
-			:type="inputKind === 'datetime' ? 'datetime-local' : 'text'"
+			:maxlength="answerInputType === 'datetime' ? undefined : maxOptionLength"
+			:type="answerInputType === 'datetime' ? 'datetime-local' : 'text'"
 			dir="auto"
 			@input="debounceOnInput"
 			@keydown.delete="deleteEntry"
 			@keydown.enter.prevent="onEnter"
 			@compositionstart="onCompositionStart"
 			@compositionend="onCompositionEnd" />
+		<span v-if="shownTimeZone" class="question__timezone">{{
+			shownTimeZone
+		}}</span>
 
 		<!-- Actions for reordering and deleting the option  -->
 		<div v-if="!answer.local" class="option__actions">
@@ -105,6 +111,11 @@ import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import { INPUT_DEBOUNCE_MS, OptionType } from '../../models/Constants.ts'
+import {
+	datePollBrowserTimeZone,
+	datePollInputToTimestamp,
+	datePollTimestampToInput,
+} from '../../utils/DatePoll.ts'
 import logger from '../../utils/Logger.ts'
 import OcsResponse2Data from '../../utils/OcsResponse2Data.ts'
 
@@ -149,7 +160,7 @@ export default defineComponent({
 			default: false,
 		},
 
-		inputKind: {
+		answerInputType: {
 			type: String as PropType<'text' | 'datetime'>,
 			default: 'text',
 		},
@@ -190,30 +201,38 @@ export default defineComponent({
 		const answer = computed(() => props.answer)
 
 		/**
-		 * Datepoll slots are stored as YYYY-MM-DD HH:mm and edited as a datetime-local value.
+		 * Datepoll slots are stored as a Unix timestamp in seconds, and edited as a datetime-local value.
+		 * The typed hour is the hour on this computer.
 		 *
 		 * @param value The stored or typed slot value
 		 */
 		const toStoredValue = (value: string): string => {
-			if (props.inputKind !== 'datetime') {
+			if (props.answerInputType !== 'datetime') {
 				return value
 			}
-			const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(value)
-			return match ? `${match[1]} ${match[2]}` : ''
+			return datePollInputToTimestamp(value)
 		}
 
 		/**
 		 * @param value The stored slot value
 		 */
 		const toInputValue = (value: string): string => {
-			if (props.inputKind !== 'datetime') {
+			if (props.answerInputType !== 'datetime') {
 				return value
 			}
-			const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(value)
-			return match ? `${match[1]}T${match[2]}` : ''
+			return datePollTimestampToInput(value)
 		}
 
 		const localText = ref(toInputValue(answer.value.text ?? ''))
+
+		const shownTimeZone = computed(() => {
+			if (props.answerInputType !== 'datetime') {
+				return ''
+			}
+			return datePollInputToTimestamp(localText.value)
+				? datePollBrowserTimeZone()
+				: ''
+		})
 
 		const getInputTarget = (
 			event: Event | { target: EventTarget | null },
@@ -230,7 +249,7 @@ export default defineComponent({
 
 		const ariaLabel = computed(() => {
 			if (answer.value.local) {
-				if (props.inputKind === 'datetime') {
+				if (props.answerInputType === 'datetime') {
 					return t('forms', 'Add a date and time')
 				}
 				if (props.optionType === OptionType.Column) {
@@ -243,7 +262,7 @@ export default defineComponent({
 				return t('forms', 'Add a new answer option')
 			}
 
-			if (props.inputKind === 'datetime') {
+			if (props.answerInputType === 'datetime') {
 				return t('forms', 'Slot {index}', { index: props.index + 1 })
 			}
 
@@ -270,7 +289,7 @@ export default defineComponent({
 
 		const placeholder = computed(() => {
 			if (answer.value.local) {
-				if (props.inputKind === 'datetime') {
+				if (props.answerInputType === 'datetime') {
 					return t('forms', 'Add a date and time')
 				}
 				if (props.optionType === OptionType.Column) {
@@ -284,7 +303,7 @@ export default defineComponent({
 				return t('forms', 'Add a new answer option')
 			}
 
-			if (props.inputKind === 'datetime') {
+			if (props.answerInputType === 'datetime') {
 				return t('forms', 'Slot {index}', { index: props.index + 1 })
 			}
 
@@ -303,10 +322,10 @@ export default defineComponent({
 
 		const pseudoIcon = computed(() => {
 			if (answer.value.local) {
-				return props.inputKind === 'datetime' ? IconCalendar : IconPlus
+				return props.answerInputType === 'datetime' ? IconCalendar : IconPlus
 			}
 
-			if (props.inputKind === 'datetime') {
+			if (props.answerInputType === 'datetime') {
 				return IconCalendar
 			}
 
@@ -382,7 +401,7 @@ export default defineComponent({
 				// Forward changes, but use the stored slot text to avoid erasing
 				// any in-between changes while updating the answer
 				answerCopy.text = toStoredValue(input.value.value)
-				if (props.inputKind !== 'datetime' || answerCopy.text !== '') {
+				if (props.answerInputType !== 'datetime' || answerCopy.text !== '') {
 					emit('update:answer', props.index, answerCopy)
 				}
 			}
@@ -473,7 +492,7 @@ export default defineComponent({
 			}
 
 			// Clearing one part of a date makes the field empty. That is an edit, not a delete.
-			if (e.type !== 'click' && props.inputKind === 'datetime') {
+			if (e.type !== 'click' && props.answerInputType === 'datetime') {
 				return
 			}
 
@@ -625,6 +644,7 @@ export default defineComponent({
 			pseudoIcon,
 			input,
 			localText,
+			shownTimeZone,
 			isIMEComposing,
 			debounceOnInput,
 			handleTabbing,
@@ -681,6 +701,17 @@ export default defineComponent({
 		> * {
 			cursor: grab;
 		}
+	}
+
+	&--datetime {
+		flex-wrap: wrap;
+	}
+
+	.question__timezone {
+		flex: 1 0 100%;
+		margin-inline-start: var(--default-clickable-area);
+		color: var(--color-text-maxcontrast);
+		font-size: var(--font-size-small);
 	}
 
 	.question__input {

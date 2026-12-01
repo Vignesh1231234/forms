@@ -236,7 +236,7 @@ Currently supported Question-Types are:
 | `short`           | A short text answer. Single text line                                                                                                                                             |
 | `long`            | A long text answer. Multi-line supported                                                                                                                                          |
 | `date`            | Showing a dropdown calendar to select a date.                                                                                                                                     |
-| `datepoll`        | The creator proposes date and time slots (`YYYY-MM-DD HH:mm`). Respondents vote `yes`, `no`, or `maybe` on each slot. Needs at least one slot. The answer is one JSON object of slot id to vote. |
+| `datepoll`        | The creator proposes date and time slots. Each slot is stored as a Unix timestamp in seconds, and shown in the timezone of the person looking at it. Respondents vote `yes`, `no`, or `maybe` on each slot. Needs at least one slot. The answer is one JSON object of slot id to vote. |
 | _`datetime`_      | _deprecated: No longer available for new questions. Showing a dropdown calendar to select a date **and** a time._                                                                 |
 | `time`            | Showing a dropdown menu to select a time.                                                                                                                                         |
 | `file`            | One or multiple files. It is possible to specify which mime types are allowed                                                                                                     |
@@ -283,7 +283,7 @@ Supported option types and their intended usage.
 
 | Type-ID  | Description                                                                                |
 | -------- | ------------------------------------------------------------------------------------------ |
-| `choice` | Standard selectable option used by `dropdown`, `multiple`, `multiple_unique`, and `datepoll` questions. A date poll slot is a `choice` whose text is `YYYY-MM-DD HH:mm`. |
+| `choice` | Standard selectable option used by `dropdown`, `multiple`, `multiple_unique`, and `datepoll` questions. A date poll slot is a `choice` whose text is a Unix timestamp in seconds. |
 | `row`    | Represents a row header when rendering options in a grid-style question.                   |
 | `column` | Represents a column header when rendering options in a grid-style question.                |
 
