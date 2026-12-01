@@ -29,7 +29,7 @@
 			<NcActionInput
 				v-if="extraSettings.yesLimitPerPerson"
 				type="number"
-				:label="t('forms', '"Yes" votes per person')"
+				:label="t('forms', '&quot;Yes&quot; votes per person')"
 				:labelOutside="false"
 				:showTrailingButton="false"
 				:modelValue="extraSettings.yesLimitPerPerson"
@@ -46,7 +46,7 @@
 			<NcActionInput
 				v-if="extraSettings.yesLimitPerSlot"
 				type="number"
-				:label="t('forms', '"Yes" votes per slot')"
+				:label="t('forms', '&quot;Yes&quot; votes per slot')"
 				:labelOutside="false"
 				:showTrailingButton="false"
 				:modelValue="extraSettings.yesLimitPerSlot"
@@ -74,6 +74,8 @@
 						v-for="vote in allowedVotes"
 						:key="vote"
 						type="radio"
+						:aria-invalid="hasError ? 'true' : undefined"
+						:aria-errormessage="hasError ? errorId : undefined"
 						:name="`datepoll-${id}-${slot.id}`"
 						:value="vote"
 						:modelValue="votes[String(slot.id)]"
@@ -298,6 +300,14 @@ export default defineComponent({
 			}
 			question.errorMessage.value = message
 			question.focus()
+			nextTick(() => {
+				const radio = rootElement.value?.$el?.querySelector(
+					'input[type="radio"]',
+				)
+				if (radio instanceof HTMLInputElement) {
+					radio.focus()
+				}
+			})
 			return true
 		}
 

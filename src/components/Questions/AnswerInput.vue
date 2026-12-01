@@ -472,6 +472,11 @@ export default defineComponent({
 				return
 			}
 
+			// Clearing one part of a date makes the field empty. That is an edit, not a delete.
+			if (e.type !== 'click' && props.inputKind === 'datetime') {
+				return
+			}
+
 			if (e.type !== 'click' && (input.value?.value.length ?? 0) !== 0) {
 				return
 			}

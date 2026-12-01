@@ -444,7 +444,21 @@ class SubmissionService {
 				}, []);
 
 			foreach ($questions as $question) {
-				$row[] = $this->answerExportValue($question, $answers[$question->getId()] ?? null);
+				$questionId = $question->getId();
+				if (!array_key_exists($questionId, $answers)) {
+					$emptyColumns = $this->emptyColumnsForUnansweredQuestion(
+						$question,
+						$gridRowsPerQuestionId,
+						$gridColumnsPerQuestionId,
+						$rankingOptionsPerQuestionId,
+						$datePollOptionsPerQuestionId,
+					);
+					if ($emptyColumns !== null) {
+						$row[] = ['columns' => $emptyColumns];
+						continue;
+					}
+				}
+				$row[] = $this->answerExportValue($question, $answers[$questionId] ?? null);
 			}
 
 			$data[] = $row;
@@ -615,7 +629,7 @@ class SubmissionService {
 	}
 
 	/**
-	 * Whether the submit view shows the question to respondents: it needs a title, choice, dropdown and ranking questions need options, and grid questions need rows and columns
+	 * Whether the submit view shows the question to respondents: it needs a title, choice, dropdown, ranking and date poll questions need options, and grid questions need rows and columns
 	 *
 	 * @param array $question the question with its options
 	 */
@@ -626,7 +640,7 @@ class SubmissionService {
 
 		$optionTypes = array_map(static fn (mixed $option): mixed => is_array($option) ? ($option['optionType'] ?? null) : null, $question['options'] ?? []);
 		return match ($question['type'] ?? null) {
-			Constants::ANSWER_TYPE_MULTIPLE, Constants::ANSWER_TYPE_MULTIPLEUNIQUE, Constants::ANSWER_TYPE_DROPDOWN, Constants::ANSWER_TYPE_RANKING => $optionTypes !== [],
+			Constants::ANSWER_TYPE_MULTIPLE, Constants::ANSWER_TYPE_MULTIPLEUNIQUE, Constants::ANSWER_TYPE_DROPDOWN, Constants::ANSWER_TYPE_RANKING, Constants::ANSWER_TYPE_DATEPOLL => $optionTypes !== [],
 			Constants::ANSWER_TYPE_GRID => in_array(Option::OPTION_TYPE_ROW, $optionTypes, true) && in_array(Option::OPTION_TYPE_COLUMN, $optionTypes, true),
 			default => true,
 		};
@@ -871,17 +885,24 @@ class SubmissionService {
 			return;
 		}
 
+		$yesOptionIds = [];
 		foreach ($votes as $optionId => $vote) {
 			if ($vote !== Constants::DATEPOLL_VOTE_YES) {
 				continue;
 			}
 
 			$normalizedId = $this->normalizeNumericOptionId($optionId);
-			if ($normalizedId === null) {
-				continue;
+			if ($normalizedId !== null) {
+				$yesOptionIds[] = $normalizedId;
 			}
+		}
+		if ($yesOptionIds === []) {
+			return;
+		}
 
-			$storedYes = $this->countStoredDatePollYes((int)$question['id'], $normalizedId, $submissionId);
+		$storedYesByOption = $this->countStoredDatePollYesByOption((int)$question['id'], $submissionId);
+		foreach ($yesOptionIds as $normalizedId) {
+			$storedYes = $storedYesByOption[$normalizedId] ?? 0;
 			if ($storedYes >= $slotLimit) {
 				throw new \InvalidArgumentException(sprintf('Slot "%s" already has %d yes.', $this->datePollSlotText($question, $normalizedId), $slotLimit));
 			}
@@ -889,10 +910,12 @@ class SubmissionService {
 	}
 
 	/**
-	 * Count yes votes already stored for one datepoll slot.
+	 * Count stored yes votes for every slot of one datepoll question.
+	 *
+	 * @return array<int, int> slot id => yes votes
 	 */
-	private function countStoredDatePollYes(int $questionId, int $optionId, ?int $submissionId): int {
-		$count = 0;
+	private function countStoredDatePollYesByOption(int $questionId, ?int $submissionId): array {
+		$counts = [];
 
 		foreach ($this->answerMapper->findByQuestion($questionId) as $answer) {
 			if ($submissionId !== null && $answer->getSubmissionId() === $submissionId) {
@@ -905,13 +928,14 @@ class SubmissionService {
 			}
 
 			foreach ($storedVotes as $storedOptionId => $storedVote) {
-				if ($this->normalizeNumericOptionId($storedOptionId) === $optionId && $storedVote === Constants::DATEPOLL_VOTE_YES) {
-					$count++;
+				$normalizedId = $this->normalizeNumericOptionId($storedOptionId);
+				if ($normalizedId !== null && $storedVote === Constants::DATEPOLL_VOTE_YES) {
+					$counts[$normalizedId] = ($counts[$normalizedId] ?? 0) + 1;
 				}
 			}
 		}
 
-		return $count;
+		return $counts;
 	}
 
 	private function datePollSlotText(array $question, int $optionId): string {
@@ -928,56 +952,41 @@ class SubmissionService {
 	}
 
 	/**
-	 * Count votes for each slot of a datepoll question.
+	 * One empty cell per export column when a grid, ranking, or date poll was not answered.
+	 * Other question types return null and keep one empty cell.
 	 *
-	 * @param array $question the question with its options
-	 * @param list<array{answers?: list<array{questionId?: int, text?: string}>}> $submissions
-	 * @return list<array{optionId: int, text: string, yes: int, no: int, maybe: int}>
+	 * @param array<int, array<int, string>> $gridRowsPerQuestionId
+	 * @param array<int, array<int, string>> $gridColumnsPerQuestionId
+	 * @param array<int, list<int>> $rankingOptionsPerQuestionId
+	 * @param array<int, list<int>> $datePollOptionsPerQuestionId
+	 * @return list<string>|null
 	 */
-	public function datePollCounts(array $question, array $submissions): array {
-		$counts = [];
-		foreach ($question['options'] ?? [] as $option) {
-			$optionId = $this->normalizeNumericOptionId($option['id'] ?? null);
-			if ($optionId === null) {
-				continue;
-			}
-			$counts[$optionId] = [
-				'optionId' => $optionId,
-				'text' => (string)($option['text'] ?? ''),
-				'yes' => 0,
-				'no' => 0,
-				'maybe' => 0,
-			];
+	private function emptyColumnsForUnansweredQuestion(
+		Question $question,
+		array $gridRowsPerQuestionId,
+		array $gridColumnsPerQuestionId,
+		array $rankingOptionsPerQuestionId,
+		array $datePollOptionsPerQuestionId,
+	): ?array {
+		$questionId = $question->getId();
+		if ($question->getType() === Constants::ANSWER_TYPE_RANKING) {
+			return array_fill(0, count($rankingOptionsPerQuestionId[$questionId] ?? []), '');
+		}
+		if ($question->getType() === Constants::ANSWER_TYPE_DATEPOLL) {
+			return array_fill(0, count($datePollOptionsPerQuestionId[$questionId] ?? []), '');
+		}
+		if ($question->getType() !== Constants::ANSWER_TYPE_GRID) {
+			return null;
 		}
 
-		$questionId = (int)$question['id'];
-		foreach ($submissions as $submission) {
-			$votes = $this->datePollVotes($submission['answers'] ?? [], $questionId);
-			foreach ($votes as $optionId => $vote) {
-				$normalizedId = $this->normalizeNumericOptionId($optionId);
-				if ($normalizedId === null || !isset($counts[$normalizedId]) || !in_array($vote, Constants::DATEPOLL_VOTES, true)) {
-					continue;
-				}
-				$counts[$normalizedId][$vote]++;
-			}
+		$rows = $gridRowsPerQuestionId[$questionId] ?? [];
+		$cellType = $question->getExtraSettings()['questionType'] ?? null;
+		if ($cellType === Constants::ANSWER_GRID_TYPE_NUMBER) {
+			$columns = $gridColumnsPerQuestionId[$questionId] ?? [];
+			return array_fill(0, count($rows) * count($columns), '');
 		}
-
-		return array_values($counts);
-	}
-
-	/**
-	 * The one datepoll vote map stored for this question, or an empty list.
-	 *
-	 * @param list<array{questionId?: int, text?: string}> $answers
-	 * @return array<int|string, string>
-	 */
-	private function datePollVotes(array $answers, int $questionId): array {
-		foreach ($answers as $answer) {
-			if ((int)($answer['questionId'] ?? 0) !== $questionId) {
-				continue;
-			}
-			$votes = json_decode((string)($answer['text'] ?? ''), true);
-			return is_array($votes) ? $votes : [];
+		if ($cellType === Constants::ANSWER_GRID_TYPE_CHECKBOX || $cellType === Constants::ANSWER_GRID_TYPE_RADIO) {
+			return array_fill(0, count($rows), '');
 		}
 
 		return [];

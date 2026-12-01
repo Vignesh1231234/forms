@@ -642,6 +642,79 @@ file2.txt"
 				"1","user1","User 1","1973-11-29T22:33:09+01:00","",""
 				'
 			],
+			'datepoll-unanswered-before-short' => [
+				[
+					['id' => 1, 'type' => 'datepoll', 'text' => 'When', 'options' => [
+						['id' => 10, 'text' => '2026-11-17 10:00'],
+						['id' => 11, 'text' => '2026-11-17 14:00'],
+					]],
+					['id' => 2, 'type' => 'short', 'text' => 'Name'],
+				],
+				[
+					[
+						'id' => 1,
+						'userId' => 'user1',
+						'timestamp' => 123456789,
+						'answers' => [
+							['questionId' => 2, 'text' => 'Ada'],
+						],
+					],
+				],
+				'
+				"Submission ID","User ID","User display name","Timestamp","When (2026-11-17 10:00)","When (2026-11-17 14:00)","Name"
+				"submission_id","user_id","user_display_name","timestamp","question-id-1-10","question-id-1-11","question-id-2"
+				"1","user1","User 1","1973-11-29T22:33:09+01:00","","","Ada"
+				'
+			],
+			'ranking-unanswered-before-short' => [
+				[
+					['id' => 1, 'type' => 'ranking', 'text' => 'Rank these', 'options' => [
+						['id' => 10, 'text' => 'Option A'],
+						['id' => 11, 'text' => 'Option B'],
+					]],
+					['id' => 2, 'type' => 'short', 'text' => 'Name'],
+				],
+				[
+					[
+						'id' => 1,
+						'userId' => 'user1',
+						'timestamp' => 123456789,
+						'answers' => [
+							['questionId' => 2, 'text' => 'Ada'],
+						],
+					],
+				],
+				'
+				"Submission ID","User ID","User display name","Timestamp","Rank these (Option A)","Rank these (Option B)","Name"
+				"submission_id","user_id","user_display_name","timestamp","question-id-1-10","question-id-1-11","question-id-2"
+				"1","user1","User 1","1973-11-29T22:33:09+01:00","","","Ada"
+				'
+			],
+			'grid-unanswered-before-short' => [
+				[
+					['id' => 1, 'type' => 'grid', 'text' => 'Grid', 'extraSettings' => ['questionType' => 'radio'], 'options' => [
+						['id' => 2, 'text' => 'R1', 'optionType' => 'row'],
+						['id' => 3, 'text' => 'R2', 'optionType' => 'row'],
+						['id' => 4, 'text' => 'Yes', 'optionType' => 'column'],
+					]],
+					['id' => 2, 'type' => 'short', 'text' => 'Name'],
+				],
+				[
+					[
+						'id' => 1,
+						'userId' => 'user1',
+						'timestamp' => 123456789,
+						'answers' => [
+							['questionId' => 2, 'text' => 'Ada'],
+						],
+					],
+				],
+				'
+				"Submission ID","User ID","User display name","Timestamp","Grid (R1)","Grid (R2)","Name"
+				"submission_id","user_id","user_display_name","timestamp","question-id-1-2","question-id-1-3","question-id-2"
+				"1","user1","User 1","1973-11-29T22:33:09+01:00","","","Ada"
+				'
+			],
 			'ranking-unanswered' => [
 				// Questions
 				[
@@ -999,6 +1072,25 @@ file2.txt"
 				],
 				[],
 				null,
+			],
+			'required-datepoll-without-options-is-not-shown' => [
+				[
+					['id' => 1, 'type' => 'datepoll', 'text' => 'Pick a date', 'isRequired' => true, 'options' => []],
+					['id' => 2, 'type' => 'short', 'text' => 'Name', 'isRequired' => true],
+				],
+				[
+					'2' => ['Ada'],
+				],
+				null,
+			],
+			'required-datepoll-with-options' => [
+				[
+					['id' => 1, 'type' => 'datepoll', 'text' => 'Pick a date', 'isRequired' => true, 'options' => [
+						['id' => 10, 'text' => '2026-11-17 10:00'],
+					]],
+				],
+				[],
+				'Question "Pick a date" is required.',
 			],
 			'required-grid-without-columns-is-not-shown' => [
 				[
@@ -1881,27 +1973,6 @@ file2.txt"
 				['id' => 11, 'text' => '2026-11-17 14:00'],
 			],
 		]];
-	}
-
-	public function testDatePollCounts(): void {
-		$counts = $this->submissionService->datePollCounts([
-			'id' => 2,
-			'options' => [
-				['id' => 1, 'text' => '2026-11-17 10:00'],
-				['id' => 2, 'text' => '2026-11-17 14:00'],
-				['id' => 3, 'text' => '2026-11-18 09:00'],
-			],
-		], [
-			['answers' => [['questionId' => 2, 'text' => '{"1":"yes","2":"maybe"}']]],
-			['answers' => [['questionId' => 2, 'text' => '{"1":"no","2":"yes"}']]],
-			['answers' => [['questionId' => 9, 'text' => '{"1":"yes"}']]],
-		]);
-
-		$this->assertSame([
-			['optionId' => 1, 'text' => '2026-11-17 10:00', 'yes' => 1, 'no' => 1, 'maybe' => 0],
-			['optionId' => 2, 'text' => '2026-11-17 14:00', 'yes' => 1, 'no' => 0, 'maybe' => 1],
-			['optionId' => 3, 'text' => '2026-11-18 09:00', 'yes' => 0, 'no' => 0, 'maybe' => 0],
-		], $counts);
 	}
 
 	/**
