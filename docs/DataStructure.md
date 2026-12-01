@@ -196,6 +196,8 @@ The actual answers of users on submission.
 }
 ```
 
+For a `datepoll` question, `text` is one JSON object. Each key is a slot id and each value is `yes`, `no`, or `maybe`, for example `{"10":"yes","11":"no"}`.
+
 ## Permissions
 
 Array of permissions, the user has on the form. Permissions are named by resp. routes on frontend.
@@ -234,6 +236,7 @@ Currently supported Question-Types are:
 | `short`           | A short text answer. Single text line                                                                                                                                             |
 | `long`            | A long text answer. Multi-line supported                                                                                                                                          |
 | `date`            | Showing a dropdown calendar to select a date.                                                                                                                                     |
+| `datepoll`        | The creator proposes date and time slots (`YYYY-MM-DD HH:mm`). Respondents vote `yes`, `no`, or `maybe` on each slot. Needs at least one slot. The answer is one JSON object of slot id to vote. |
 | _`datetime`_      | _deprecated: No longer available for new questions. Showing a dropdown calendar to select a date **and** a time._                                                                 |
 | `time`            | Showing a dropdown menu to select a time.                                                                                                                                         |
 | `file`            | One or multiple files. It is possible to specify which mime types are allowed                                                                                                     |
@@ -260,6 +263,9 @@ Optional extra settings for some [Question Types](#question-types)
 | `dateMax`               | `date`                                         | string / Integer | -                                           | Maximum allowed date to be chosen (as `YYYY-MM-DD` string, or Unix timestamp) |
 | `dateMin`               | `date`                                         | string / Integer | -                                           | Minimum allowed date to be chosen (as `YYYY-MM-DD` string, or Unix timestamp) |
 | `dateRange`             | `date`                                         | Boolean          | `true/false`                                | The date picker should query a date range                                   |
+| `allowMaybe`            | `datepoll`                                     | Boolean          | `true/false`                                | Allow a `maybe` vote. When omitted or false, maybe is not offered              |
+| `yesLimitPerPerson`     | `datepoll`                                     | Integer / null   | -                                           | Maximum number of `yes` votes one person can give. Empty means unlimited       |
+| `yesLimitPerSlot`       | `datepoll`                                     | Integer / null   | -                                           | Maximum number of `yes` votes one slot can receive. Empty means unlimited      |
 | `timeMax`               | `time`                                         | string           | -                                           | Maximum allowed time to be chosen (as `HH:mm` string)                       |
 | `timeMin`               | `time`                                         | string           | -                                           | Minimum allowed time to be chosen (as `HH:mm` string)                       |
 | `timeRange`             | `time`                                         | Boolean          | `true/false`                                | The time picker should query a time range                                   |
@@ -277,7 +283,7 @@ Supported option types and their intended usage.
 
 | Type-ID  | Description                                                                                |
 | -------- | ------------------------------------------------------------------------------------------ |
-| `choice` | Standard selectable option used by `dropdown`, `multiple` and `multiple_unique` questions. |
+| `choice` | Standard selectable option used by `dropdown`, `multiple`, `multiple_unique`, and `datepoll` questions. A date poll slot is a `choice` whose text is `YYYY-MM-DD HH:mm`. |
 | `row`    | Represents a row header when rendering options in a grid-style question.                   |
 | `column` | Represents a column header when rendering options in a grid-style question.                |
 
